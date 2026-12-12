@@ -1,1 +1,214 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CNGC Event Check-In Scanner</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #eef2f7;
+      margin: 0;
+      padding: 20px;
+      color: #1d2939;
+    }
+
+    .container {
+      max-width: 650px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.10);
+    }
+
+    h1 {
+      text-align: center;
+      color: #174f85;
+      font-size: 25px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #667085;
+      margin-bottom: 25px;
+    }
+
+    .section {
+      margin-top: 22px;
+      padding: 18px;
+      border: 1px solid #d9e2ec;
+      border-radius: 10px;
+    }
+
+    h3 {
+      margin-top: 0;
+      color: #174f85;
+    }
+
+    #reader {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px;
+      font-size: 18px;
+      border: 1px solid #b8c4d1;
+      border-radius: 7px;
+      margin: 8px 0;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 7px;
+      background: #174f85;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    button:hover { background: #103b65; }
+
+    .stop {
+      background: #b42318;
+    }
+
+    #result {
+      margin-top: 20px;
+      padding: 20px;
+      text-align: center;
+      border-radius: 9px;
+      background: #f2f4f7;
+      font-size: 18px;
+      font-weight: bold;
+      min-height: 65px;
+    }
+
+    .success {
+      background: #dcfae6 !important;
+      color: #067647;
+    }
+
+    .error {
+      background: #fee4e2 !important;
+      color: #b42318;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>CNGC EVENT CHECK-IN</h1>
+  <p class="subtitle">ATTENDEE QR SCANNING SYSTEM</p>
+
+  <div class="section">
+    <h3>CAMERA SCANNER</h3>
+    <div id="reader"></div>
+    <button onclick="startCamera()">START CAMERA</button>
+    <button class="stop" onclick="stopCamera()">STOP CAMERA</button>
+  </div>
+
+  <div class="section">
+    <h3>USB QR SCANNER</h3>
+    <input
+      type="text"
+      id="attendeeCode"
+      placeholder="SCAN QR CODE HERE"
+      autocomplete="off"
+    >
+    <button onclick="submitCode()">CHECK IN</button>
+  </div>
+
+  <div id="result">
+    READY TO SCAN
+  </div>
+
+</div>
+
+<script>
+  let html5QrCode = null;
+  let cameraRunning = false;
+  let processing = false;
+
+  const scannerInput = document.getElementById("attendeeCode");
+  const resultBox = document.getElementById("result");
+
+  function showResult(message, type = "") {
+    resultBox.textContent = message;
+    resultBox.className = type;
+  }
+
+  scannerInput.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      submitCode();
+    }
+  });
+
+  function startCamera() {
+    if (cameraRunning) return;
+
+    html5QrCode = new Html5Qrcode("reader");
+
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      function(decodedText) {
+        if (!processing) {
+          scannerInput.value = decodedText;
+          submitCode();
+        }
+      },
+      function() {}
+    ).then(function() {
+      cameraRunning = true;
+      showResult("CAMERA READY - SCAN A QR CODE");
+    }).catch(function(error) {
+      showResult("CAMERA ERROR: " + error, "error");
+    });
+  }
+
+  function stopCamera() {
+    if (html5QrCode && cameraRunning) {
+      html5QrCode.stop().then(function() {
+        cameraRunning = false;
+        showResult("CAMERA STOPPED");
+      }).catch(function(error) {
+        showResult("ERROR STOPPING CAMERA: " + error, "error");
+      });
+    }
+  }
+
+  function submitCode() {
+    const code = scannerInput.value.trim();
+
+    if (!code || processing) return;
+
+    processing = true;
+    showResult("PROCESSING CHECK-IN...");
+
+    // Backend connection will be added in the next step.
+    showResult("SCANNER RECEIVED CODE: " + code);
+
+    scannerInput.value = "";
+    processing = false;
+    scannerInput.focus();
+  }
+</script>
+
+</body>
+</html>
