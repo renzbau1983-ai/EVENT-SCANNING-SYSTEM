@@ -2,212 +2,793 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CNGC Event Check-In Scanner</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CNGC Event Check-In</title>
 
-  <script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-  <style>
-    * { box-sizing: border-box; }
+<style>
+* { box-sizing: border-box; }
 
-    body {
-      font-family: Arial, sans-serif;
-      background: #eef2f7;
-      margin: 0;
-      padding: 20px;
-      color: #1d2939;
+body {
+    margin: 0;
+    background: #f5f5f5;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #444;
+}
+
+.container {
+    width: 100%;
+    max-width: 900px;
+    min-height: 100vh;
+    margin: auto;
+    padding: 30px 40px 50px;
+    background: white;
+    text-align: center;
+}
+
+.title {
+    font-size: 42px;
+    font-weight: 700;
+    color: #000;
+    margin: 5px 0;
+}
+
+.subtitle {
+    font-size: 32px;
+    font-weight: 700;
+    color: #4f4f4f;
+    margin-bottom: 15px;
+}
+
+.checkin-title {
+    font-size: 34px;
+    font-weight: 700;
+    margin-bottom: 30px;
+}
+
+.scanner-container {
+    width: 70%;
+    max-width: 600px;
+    margin: auto;
+    padding: 30px;
+    background: #111;
+    border: 3px solid #333;
+    border-radius: 18px;
+}
+
+#reader {
+    width: 100%;
+    max-width: 520px;
+    margin: auto;
+    overflow: hidden;
+}
+
+#reader__dashboard_section_swaplink,
+#reader__dashboard_section_csr {
+    display: none !important;
+}
+
+.camera-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 15px auto;
+}
+
+button {
+    padding: 14px 22px;
+    border: none;
+    border-radius: 9px;
+    background: #174f85;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button:hover { opacity: .85; }
+
+.stop-button { background: #b42318; }
+
+.scan-instruction {
+    margin-top: 20px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #555;
+}
+
+.manual-entry {
+    width: 90%;
+    max-width: 800px;
+    margin: 25px auto 0;
+}
+
+.manual-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.manual-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+#attendeeCode {
+    flex: 1;
+    min-width: 0;
+    max-width: 500px;
+    padding: 15px;
+    border: 2px solid #333;
+    border-radius: 10px;
+    font-size: 20px;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.manual-row button {
+    background: #c00000;
+}
+
+.status-box {
+    width: 90%;
+    max-width: 800px;
+    min-height: 90px;
+    margin: 25px auto 0;
+    padding: 25px;
+    border: 3px solid #333;
+    border-radius: 14px;
+    background: white;
+    color: #777;
+    font-size: 26px;
+    font-weight: 500;
+}
+
+.ready { color: #777; }
+
+.success {
+    color: green;
+    font-weight: 700;
+    border-color: green;
+    background: #e8f8ed;
+}
+
+.error {
+    color: #c00000;
+    font-weight: 700;
+    border-color: #c00000;
+    background: #ffe5e5;
+}
+
+.already-checked-in {
+    color: #d97706;
+    font-weight: 700;
+    background: #fff7e6;
+    border-color: #d97706;
+}
+
+.attendee-name {
+    font-size: 30px;
+    font-weight: 700;
+    color: #222;
+    margin-top: 15px;
+}
+
+.attendee-info {
+    font-size: 22px;
+    color: #333;
+    margin-top: 8px;
+}
+
+.special-assistance {
+    font-size: 22px;
+    font-weight: 700;
+    color: #c00000;
+    background: #ffe5e5;
+    border: 2px solid #c00000;
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 12px;
+}
+
+.countdown-container {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    margin: 20px auto;
+}
+
+.countdown-circle {
+    position: relative;
+    width: 160px;
+    height: 160px;
+}
+
+.countdown-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.countdown-track {
+    fill: none;
+    stroke: #ddd;
+    stroke-width: 6;
+}
+
+.countdown-progress {
+    fill: none;
+    stroke: #c00000;
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 276.46;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear;
+}
+
+.countdown-number {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+.countdown-number span {
+    display: block;
+    font-size: 38px;
+    font-weight: 700;
+    color: #c00000;
+}
+
+.countdown-number small {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #555;
+    letter-spacing: 1px;
+}
+
+@media (max-width: 700px) {
+    .container { padding: 25px 15px 40px; }
+    .title { font-size: 38px; }
+    .subtitle { font-size: 25px; }
+    .checkin-title { font-size: 27px; }
+    .scanner-container {
+        width: 100%;
+        padding: 20px 12px;
     }
-
-    .container {
-      max-width: 650px;
-      margin: auto;
-      background: white;
-      padding: 25px;
-      border-radius: 14px;
-      box-shadow: 0 4px 18px rgba(0,0,0,.10);
+    .status-box {
+        width: 100%;
+        font-size: 20px;
+        padding: 20px;
     }
-
-    h1 {
-      text-align: center;
-      color: #174f85;
-      font-size: 25px;
-    }
-
-    .subtitle {
-      text-align: center;
-      color: #667085;
-      margin-bottom: 25px;
-    }
-
-    .section {
-      margin-top: 22px;
-      padding: 18px;
-      border: 1px solid #d9e2ec;
-      border-radius: 10px;
-    }
-
-    h3 {
-      margin-top: 0;
-      color: #174f85;
-    }
-
-    #reader {
-      width: 100%;
-      overflow: hidden;
-    }
-
-    input {
-      width: 100%;
-      padding: 15px;
-      font-size: 18px;
-      border: 1px solid #b8c4d1;
-      border-radius: 7px;
-      margin: 8px 0;
-    }
-
-    button {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 7px;
-      background: #174f85;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-
-    button:hover { background: #103b65; }
-
-    .stop {
-      background: #b42318;
-    }
-
-    #result {
-      margin-top: 20px;
-      padding: 20px;
-      text-align: center;
-      border-radius: 9px;
-      background: #f2f4f7;
-      font-size: 18px;
-      font-weight: bold;
-      min-height: 65px;
-    }
-
-    .success {
-      background: #dcfae6 !important;
-      color: #067647;
-    }
-
-    .error {
-      background: #fee4e2 !important;
-      color: #b42318;
-    }
-  </style>
+    .attendee-name { font-size: 25px; }
+    .attendee-info { font-size: 18px; }
+    .special-assistance { font-size: 19px; }
+    .manual-entry { width: 100%; }
+    .manual-row { flex-direction: column; }
+    #attendeeCode { max-width: none; width: 100%; }
+    .camera-buttons { flex-wrap: wrap; }
+}
+</style>
 </head>
 
 <body>
 
 <div class="container">
 
-  <h1>CNGC EVENT CHECK-IN</h1>
-  <p class="subtitle">ATTENDEE QR SCANNING SYSTEM</p>
+    <div class="title">CNGC</div>
+    <div class="subtitle">EVENT CHECK-IN</div>
+    <div class="checkin-title">ATTENDEE SCANNING SYSTEM</div>
 
-  <div class="section">
-    <h3>CAMERA SCANNER</h3>
-    <div id="reader"></div>
-    <button onclick="startCamera()">START CAMERA</button>
-    <button class="stop" onclick="stopCamera()">STOP CAMERA</button>
-  </div>
+    <div class="scanner-container">
+        <div id="reader"></div>
+    </div>
 
-  <div class="section">
-    <h3>USB QR SCANNER</h3>
-    <input
-      type="text"
-      id="attendeeCode"
-      placeholder="SCAN QR CODE HERE"
-      autocomplete="off"
-    >
-    <button onclick="submitCode()">CHECK IN</button>
-  </div>
+    <div class="camera-buttons">
+        <button type="button" onclick="startCamera()">START CAMERA</button>
+        <button type="button" class="stop-button" onclick="stopCamera()">STOP CAMERA</button>
+    </div>
 
-  <div id="result">
-    READY TO SCAN
-  </div>
+    <div class="scan-instruction">
+        ALIGN QR CODE WITH THE FRAME
+    </div>
+
+    <div class="manual-entry">
+        <div class="manual-title">QR CODE NOT READ?</div>
+
+        <div class="manual-row">
+            <input
+                type="text"
+                id="attendeeCode"
+                placeholder="SCAN OR ENTER ATTENDEE CODE"
+                autocomplete="off"
+            >
+
+            <button type="button" onclick="submitCode()">
+                CHECK-IN
+            </button>
+        </div>
+    </div>
+
+    <div id="result" class="status-box ready">
+        WAITING FOR SCAN...
+    </div>
+
+    <div id="countdown-container" class="countdown-container">
+        <div class="countdown-circle">
+
+            <svg class="countdown-svg" viewBox="0 0 100 100">
+                <circle
+                    class="countdown-track"
+                    cx="50" cy="50" r="44">
+                </circle>
+
+                <circle
+                    id="countdown-progress"
+                    class="countdown-progress"
+                    cx="50" cy="50" r="44">
+                </circle>
+            </svg>
+
+            <div class="countdown-number">
+                <span id="countdown-number">6</span>
+                <small>RESETTING</small>
+            </div>
+
+        </div>
+    </div>
 
 </div>
 
 <script>
-  let html5QrCode = null;
-  let cameraRunning = false;
-  let processing = false;
+/* ==========================================
+   CONFIGURATION
+========================================== */
 
-  const scannerInput = document.getElementById("attendeeCode");
-  const resultBox = document.getElementById("result");
+// IMPORTANT: Replace this with your CURRENT
+// E-REGISTRATION Google Apps Script Web App URL.
 
-  function showResult(message, type = "") {
+const scriptUrl =
+    "PASTE_YOUR_CURRENT_E_REGISTRATION_WEB_APP_URL_HERE";
+
+
+/* ==========================================
+   ELEMENTS AND VARIABLES
+========================================== */
+
+const scannerInput = document.getElementById("attendeeCode");
+const resultBox = document.getElementById("result");
+
+const countdownContainer =
+    document.getElementById("countdown-container");
+
+const countdownNumber =
+    document.getElementById("countdown-number");
+
+const countdownProgress =
+    document.getElementById("countdown-progress");
+
+let html5QrCode = null;
+let cameraRunning = false;
+let cameraStarting = false;
+let processing = false;
+let countdownTimer = null;
+
+
+/* ==========================================
+   STATUS DISPLAY
+========================================== */
+
+function showStatus(message, type = "ready") {
+    resultBox.className = "status-box " + type;
     resultBox.textContent = message;
-    resultBox.className = type;
-  }
+}
 
-  scannerInput.addEventListener("keydown", function(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      submitCode();
-    }
-  });
 
-  function startCamera() {
-    if (cameraRunning) return;
+/* ==========================================
+   CAMERA SCANNER
+========================================== */
 
-    html5QrCode = new Html5Qrcode("reader");
+async function startCamera() {
 
-    html5QrCode.start(
-      { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 250, height: 250 } },
-      function(decodedText) {
-        if (!processing) {
-          scannerInput.value = decodedText;
-          submitCode();
+    if (cameraRunning || cameraStarting) return;
+
+    cameraStarting = true;
+
+    try {
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode("reader");
         }
-      },
-      function() {}
-    ).then(function() {
-      cameraRunning = true;
-      showResult("CAMERA READY - SCAN A QR CODE");
-    }).catch(function(error) {
-      showResult("CAMERA ERROR: " + error, "error");
-    });
-  }
 
-  function stopCamera() {
-    if (html5QrCode && cameraRunning) {
-      html5QrCode.stop().then(function() {
-        cameraRunning = false;
-        showResult("CAMERA STOPPED");
-      }).catch(function(error) {
-        showResult("ERROR STOPPING CAMERA: " + error, "error");
-      });
+        await html5QrCode.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: { width: 250, height: 250 }
+            },
+            function(decodedText) {
+
+                if (processing) return;
+
+                scannerInput.value = decodedText;
+                processCheckIn(decodedText);
+
+            },
+            function() {}
+        );
+
+        cameraRunning = true;
+        showStatus("CAMERA READY - SCAN A QR CODE");
+
+    } catch (error) {
+        showStatus("CAMERA ERROR: " + error, "error");
     }
-  }
 
-  function submitCode() {
+    cameraStarting = false;
+}
+
+
+async function stopCamera() {
+
+    if (!html5QrCode || !cameraRunning) return;
+
+    try {
+        await html5QrCode.stop();
+        cameraRunning = false;
+        showStatus("CAMERA STOPPED");
+
+    } catch (error) {
+        showStatus("ERROR STOPPING CAMERA: " + error, "error");
+    }
+}
+
+
+/* ==========================================
+   USB SCANNER / MANUAL ENTRY
+========================================== */
+
+scannerInput.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        event.preventDefault();
+        submitCode();
+    }
+
+});
+
+
+function submitCode() {
     const code = scannerInput.value.trim();
 
     if (!code || processing) return;
 
-    processing = true;
-    showResult("PROCESSING CHECK-IN...");
+    processCheckIn(code);
+}
 
-    // Backend connection will be added in the next step.
-    showResult("SCANNER RECEIVED CODE: " + code);
+
+/* ==========================================
+   PROCESS CHECK-IN
+========================================== */
+
+function processCheckIn(code) {
+
+    if (processing) return;
+
+    code = String(code || "").trim();
+
+    if (!code) return;
+
+    if (
+        !scriptUrl ||
+        scriptUrl.includes("PASTE_YOUR_CURRENT")
+    ) {
+        showStatus("PLEASE CONFIGURE THE GOOGLE APPS SCRIPT URL.", "error");
+        return;
+    }
+
+    processing = true;
+
+    showStatus("CHECKING ATTENDEE... " + code, "ready");
+
+    const callbackName =
+        "checkInCallback_" + Date.now() + "_" +
+        Math.floor(Math.random() * 100000);
+
+    const apiUrl =
+        scriptUrl +
+        "?api=checkin" +
+        "&code=" + encodeURIComponent(code) +
+        "&callback=" + callbackName;
+
+    const script = document.createElement("script");
+
+    let finished = false;
+
+    const timeout = setTimeout(function() {
+
+        if (finished) return;
+
+        finished = true;
+        delete window[callbackName];
+        script.remove();
+
+        processing = false;
+        showStatus(
+            "CONNECTION TIMEOUT. PLEASE TRY AGAIN.",
+            "error"
+        );
+
+        startCountdown();
+
+    }, 20000);
+
+
+    window[callbackName] = function(response) {
+
+        if (finished) return;
+
+        finished = true;
+        clearTimeout(timeout);
+
+        delete window[callbackName];
+        script.remove();
+
+        handleCheckInResponse(response);
+
+    };
+
+    script.onerror = function() {
+
+        if (finished) return;
+
+        finished = true;
+        clearTimeout(timeout);
+
+        delete window[callbackName];
+        script.remove();
+
+        processing = false;
+
+        showStatus(
+            "UNABLE TO CONNECT TO CHECK-IN SERVER.",
+            "error"
+        );
+
+        startCountdown();
+
+    };
+
+    script.src = apiUrl;
+    document.body.appendChild(script);
+}
+
+
+/* ==========================================
+   HANDLE SERVER RESPONSE
+========================================== */
+
+function handleCheckInResponse(response) {
+
+    if (!response) {
+        processing = false;
+        showStatus("INVALID SERVER RESPONSE.", "error");
+        startCountdown();
+        return;
+    }
+
+    // SUCCESSFUL CHECK-IN
+
+    if (response.success) {
+
+        const attendee = response.attendee || {};
+
+        let html =
+            "✅ CHECK-IN SUCCESSFUL" +
+
+            "<div class='attendee-name'>" +
+            escapeHtml(attendee.name || "UNKNOWN ATTENDEE") +
+            "</div>" +
+
+            "<div class='attendee-info'>" +
+            "Code: " + escapeHtml(attendee.code || "") +
+            "</div>" +
+
+            "<div class='attendee-info'>" +
+            "Payment: " + escapeHtml(attendee.paymentStatus || "UNKNOWN") +
+            "</div>";
+
+        const assistance =
+            String(attendee.specialAssistance || "").trim();
+
+        if (
+            assistance !== "" &&
+            assistance.toUpperCase() !== "NONE" &&
+            assistance.toUpperCase() !== "NO" &&
+            assistance.toUpperCase() !== "N/A"
+        ) {
+            html +=
+                "<div class='special-assistance'>" +
+                "Special Assistance: " +
+                escapeHtml(assistance) +
+                "</div>";
+        }
+
+        html +=
+            "<div class='attendee-info'>" +
+            "Time: " + escapeHtml(formatCheckInTime(attendee.checkInTime)) +
+            "</div>";
+
+        resultBox.className = "status-box success";
+        resultBox.innerHTML = html;
+
+        startCountdown();
+        return;
+    }
+
+
+    // ALREADY CHECKED IN
+
+    if (response.duplicate) {
+
+        const attendee = response.attendee || {};
+
+        let html =
+            "⚠️ ALREADY CHECKED IN" +
+
+            "<div class='attendee-name'>" +
+            escapeHtml(attendee.name || "UNKNOWN ATTENDEE") +
+            "</div>" +
+
+            "<div class='attendee-info'>" +
+            "Code: " + escapeHtml(attendee.code || scannerInput.value) +
+            "</div>";
+
+        if (attendee.checkInTime) {
+            html +=
+                "<div class='attendee-info'>" +
+                "Previous Check-In: " +
+                escapeHtml(formatCheckInTime(attendee.checkInTime)) +
+                "</div>";
+        }
+
+        resultBox.className = "status-box already-checked-in";
+        resultBox.innerHTML = html;
+
+        startCountdown();
+        return;
+    }
+
+
+    // INVALID CODE / OTHER ERROR
+
+    showStatus(
+        "❌ " + (response.message || "CHECK-IN FAILED."),
+        "error"
+    );
+
+    startCountdown();
+}
+
+
+/* ==========================================
+   SIX-SECOND CIRCULAR COUNTDOWN
+========================================== */
+
+function startCountdown() {
+
+    clearInterval(countdownTimer);
+
+    let seconds = 6;
+
+    const circumference = 276.46;
+
+    countdownContainer.style.display = "flex";
+    countdownNumber.textContent = seconds;
+
+    countdownProgress.style.strokeDashoffset = "0";
+
+    countdownTimer = setInterval(function() {
+
+        seconds--;
+
+        countdownNumber.textContent = seconds;
+
+        const progress =
+            circumference * (1 - seconds / 6);
+
+        countdownProgress.style.strokeDashoffset = -progress;
+
+        if (seconds <= 0) {
+
+            clearInterval(countdownTimer);
+            countdownTimer = null;
+
+            resetScanner();
+        }
+
+    }, 1000);
+}
+
+
+/* ==========================================
+   RESET SCANNER
+========================================== */
+
+function resetScanner() {
+
+    countdownContainer.style.display = "none";
+
+    countdownNumber.textContent = "6";
+
+    countdownProgress.style.strokeDashoffset = "0";
 
     scannerInput.value = "";
+
+    resultBox.className = "status-box ready";
+    resultBox.textContent = "WAITING FOR SCAN...";
+
     processing = false;
+
     scannerInput.focus();
-  }
+
+}
+
+
+/* ==========================================
+   FORMAT CHECK-IN TIME
+========================================== */
+
+function formatCheckInTime(value) {
+
+    if (!value) return "NOT AVAILABLE";
+
+    const date = new Date(value);
+
+    if (isNaN(date.getTime())) {
+        return String(value);
+    }
+
+    return date.toLocaleString();
+}
+
+
+/* ==========================================
+   SAFE HTML DISPLAY
+========================================== */
+
+function escapeHtml(value) {
+
+    return String(value).replace(/[&<>"']/g, function(character) {
+
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return entities[character];
+
+    });
+
+}
+
+
+/* ==========================================
+   INITIALIZE
+========================================== */
+
+window.addEventListener("load", function() {
+    scannerInput.focus();
+});
+
 </script>
 
 </body>
