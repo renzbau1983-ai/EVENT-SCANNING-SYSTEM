@@ -337,7 +337,7 @@ button:hover { opacity: .85; }
             </svg>
 
             <div class="countdown-number">
-                <span id="countdown-number">6</span>
+                <span id="countdown-number">4</span>
                 <small>RESETTING</small>
             </div>
 
@@ -685,7 +685,7 @@ function startCountdown() {
 
     clearInterval(countdownTimer);
 
-    let seconds = 6;
+    let seconds = 4;
 
     const circumference = 276.46;
 
@@ -701,7 +701,7 @@ function startCountdown() {
         countdownNumber.textContent = seconds;
 
         const progress =
-            circumference * (1 - seconds / 6);
+            circumference * (1 - seconds / 4);
 
         countdownProgress.style.strokeDashoffset = -progress;
 
@@ -725,7 +725,7 @@ function resetScanner() {
 
     countdownContainer.style.display = "none";
 
-    countdownNumber.textContent = "6";
+    countdownNumber.textContent = "4";
 
     countdownProgress.style.strokeDashoffset = "0";
 
